@@ -1,0 +1,318 @@
+{
+  "info": {
+    "name": "Library Management System - Full Flow",
+    "_postman_id": "a6f31c90-7a1d-4d4a-9b81-202612230001",
+    "description": "End-to-end verification flow: register -> login -> search -> issue -> overdue -> return -> fine paid -> reports & RBAC checks.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "memberToken", "value": "" },
+    { "key": "librarianToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "memberId", "value": "" },
+    { "key": "bookId", "value": "" },
+    { "key": "loanId", "value": "" },
+    { "key": "fineId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Register Member",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('memberToken', json.token);",
+              "pm.collectionVariables.set('memberId', json.user.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Student\",\n  \"email\": \"postman.student@library.com\",\n  \"password\": \"Member@123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "2. Login Member",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('memberToken', json.token);",
+              "pm.collectionVariables.set('memberId', json.user.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"postman.student@library.com\",\n  \"password\": \"Member@123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "3. Search Books as Member",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Books found', () => pm.expect(json.content.length).to.be.above(0));",
+              "pm.collectionVariables.set('bookId', json.content[0].id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+        "url": "{{baseUrl}}/api/books?q=Clean"
+      }
+    },
+    {
+      "name": "4. Login Librarian",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('librarianToken', pm.response.json().token);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"librarian@library.com\",\n  \"password\": \"Librarian@123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "5. Issue Book (Librarian)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test('Loan ACTIVE', () => pm.expect(json.status).to.eql('ACTIVE'));",
+              "pm.collectionVariables.set('loanId', json.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{librarianToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"memberId\": {{memberId}},\n  \"bookId\": {{bookId}}\n}"
+        },
+        "url": "{{baseUrl}}/api/loans"
+      }
+    },
+    {
+      "name": "6. Simulate Overdue (4 days)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Marked overdue', () => pm.expect(pm.response.json().overdue).to.eql(true));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{librarianToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"daysOverdue\": 4\n}"
+        },
+        "url": "{{baseUrl}}/api/loans/{{loanId}}/simulate-overdue"
+      }
+    },
+    {
+      "name": "7. Return Book (Creates Rs 20 Fine)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Returned', () => pm.expect(pm.response.json().status).to.eql('RETURNED'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{librarianToken}}" }],
+        "url": "{{baseUrl}}/api/loans/{{loanId}}/return"
+      }
+    },
+    {
+      "name": "8. Check My Fines (Member)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Fine exists', () => pm.expect(json.content.length).to.be.above(0));",
+              "pm.collectionVariables.set('fineId', json.content[0].id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+        "url": "{{baseUrl}}/api/fines/my"
+      }
+    },
+    {
+      "name": "9. Check My Notifications (Member)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Notifications exist', () => pm.expect(pm.response.json().content.length).to.be.above(0));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+        "url": "{{baseUrl}}/api/notifications/my"
+      }
+    },
+    {
+      "name": "10. Pay Fine (Librarian)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Paid', () => pm.expect(pm.response.json().status).to.eql('PAID'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{librarianToken}}" }],
+        "url": "{{baseUrl}}/api/fines/{{fineId}}/pay"
+      }
+    },
+    {
+      "name": "11. Login Admin & View Reports",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@library.com\",\n  \"password\": \"Admin@123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "12. Reports - Loans & Fines (Admin)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/api/reports/fines"
+      }
+    },
+    {
+      "name": "13. RBAC Check - Member Denied All Loans",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 403', () => pm.response.to.have.status(403));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+        "url": "{{baseUrl}}/api/loans"
+      }
+    }
+  ]
+}

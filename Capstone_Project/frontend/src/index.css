@@ -1,0 +1,362 @@
+:root {
+  --lms-bg: #f1f5f9;
+  --lms-surface: #ffffff;
+  --lms-surface-subtle: #f8fafc;
+  --lms-border: #e2e8f0;
+  --lms-text: #0f172a;
+  --lms-muted: #64748b;
+  --lms-primary: #2563eb;
+  --lms-primary-soft: rgba(37, 99, 235, 0.1);
+  --lms-sidebar-bg: #0f172a;
+  --lms-sidebar-text: #cbd5e1;
+  --lms-sidebar-active: rgba(59, 130, 246, 0.22);
+  --lms-radius: 14px;
+  --lms-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+[data-bs-theme="dark"] {
+  --lms-bg: #0b1120;
+  --lms-surface: #111827;
+  --lms-surface-subtle: #1e293b;
+  --lms-border: #263244;
+  --lms-text: #f1f5f9;
+  --lms-muted: #94a3b8;
+  --lms-primary: #3b82f6;
+  --lms-primary-soft: rgba(59, 130, 246, 0.18);
+  --lms-sidebar-bg: #060a14;
+  --lms-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100dvh;
+  background-color: var(--lms-bg);
+  color: var(--lms-text);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* App Shell Layout */
+.lms-shell {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.lms-sidebar {
+  background: var(--lms-sidebar-bg);
+  color: var(--lms-sidebar-text);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  padding: 1.25rem 0.9rem;
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.06);
+  z-index: 1040;
+}
+
+.lms-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 1.05rem;
+  padding: 0.4rem 0.6rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 1rem;
+}
+
+.lms-brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.lms-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.lms-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.62rem 0.8rem;
+  border-radius: 10px;
+  color: var(--lms-sidebar-text);
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.lms-nav-link:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.lms-nav-link.active {
+  background: var(--lms-sidebar-active);
+  color: #ffffff;
+  box-shadow: inset 3px 0 0 #3b82f6;
+}
+
+.lms-main-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lms-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background: var(--lms-surface);
+  border-bottom: 1px solid var(--lms-border);
+  padding: 0.75rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.lms-content {
+  padding: 1.5rem;
+  max-width: 1400px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+/* Mobile Drawer */
+.lms-backdrop {
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  .lms-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lms-sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 270px;
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+  }
+  .lms-sidebar.open {
+    transform: translateX(0);
+  }
+  .lms-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 1035;
+  }
+  .lms-content {
+    padding: 1rem;
+  }
+  .lms-topbar {
+    padding: 0.65rem 1rem;
+  }
+}
+
+/* Cards & Surfaces */
+.lms-card {
+  background: var(--lms-surface);
+  border: 1px solid var(--lms-border);
+  border-radius: var(--lms-radius);
+  box-shadow: var(--lms-shadow);
+}
+
+.lms-stat-card {
+  background: var(--lms-surface);
+  border: 1px solid var(--lms-border);
+  border-radius: var(--lms-radius);
+  box-shadow: var(--lms-shadow);
+  padding: 1.15rem 1.25rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lms-stat-card:hover {
+  transform: translateY(-2px);
+}
+
+.lms-stat-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* Book Cards */
+.lms-book-card {
+  background: var(--lms-surface);
+  border: 1px solid var(--lms-border);
+  border-radius: var(--lms-radius);
+  box-shadow: var(--lms-shadow);
+  overflow: hidden;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.lms-book-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09);
+}
+
+.lms-book-banner {
+  height: 8px;
+  width: 100%;
+}
+
+/* Live Pulse Indicator */
+.lms-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--lms-surface-subtle);
+  border: 1px solid var(--lms-border);
+  color: var(--lms-text);
+}
+
+.lms-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  display: inline-block;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  animation: lmsPulse 2s infinite;
+}
+
+.lms-pulse-dot.paused {
+  background: #94a3b8;
+  animation: none;
+}
+
+@keyframes lmsPulse {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+  70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+/* Auth Split Screen */
+.lms-auth-wrapper {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+}
+
+.lms-auth-hero {
+  background: linear-gradient(145deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+  color: #ffffff;
+  padding: 3rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.lms-auth-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: var(--lms-bg);
+}
+
+@media (max-width: 991.98px) {
+  .lms-auth-wrapper {
+    grid-template-columns: 1fr;
+  }
+  .lms-auth-hero {
+    display: none;
+  }
+}
+
+/* Tables */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  scrollbar-gutter: stable;
+}
+
+.table thead th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+  color: var(--lms-muted);
+  white-space: nowrap;
+}
+
+/* Toast Stack */
+.lms-toast-region {
+  position: fixed;
+  inset-block-end: 1.25rem;
+  inset-inline-end: 1.25rem;
+  z-index: 1090;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-inline-size: min(380px, calc(100dvw - 2rem));
+}
+
+.lms-toast-item {
+  background: var(--lms-surface);
+  color: var(--lms-text);
+  border: 1px solid var(--lms-border);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+/* Pill Filters */
+.lms-pill-btn {
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+/* Accessibility & Focus */
+:focus-visible {
+  outline: 2px solid var(--lms-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lms-pulse-dot,
+  .lms-book-card,
+  .lms-stat-card,
+  .lms-sidebar {
+    animation: none !important;
+    transition: none !important;
+  }
+}

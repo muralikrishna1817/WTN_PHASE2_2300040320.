@@ -1,0 +1,260 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: library-mysql
+    command:
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+      - --max-connections=60
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev_password_change_me}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./infra/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  discovery-server:
+    build:
+      context: ./backend
+      args:
+        SERVICE_NAME: discovery-server
+    container_name: library-discovery
+    environment:
+      EUREKA_HOST: discovery-server
+      EUREKA_PORT: 8761
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms48m -Xmx128m -XX:+UseSerialGC -Xss256k}
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+
+  auth-service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_NAME: auth-service
+    container_name: library-auth
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      AUTH_PORT: 8081
+      DB_HOST: mysql
+      DB_PORT: 3306
+      AUTH_DB_NAME: ${AUTH_DB_NAME:-auth_db}
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth_user}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_pass_change_me}
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-library-management-super-secret-jwt-key-2026-min-32-chars}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-library-internal-service-token-change-me}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms48m -Xmx144m -XX:+UseSerialGC -Xss256k}
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 50s
+
+  book-service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_NAME: book-service
+    container_name: library-book
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      BOOK_PORT: 8082
+      DB_HOST: mysql
+      DB_PORT: 3306
+      BOOK_DB_NAME: ${BOOK_DB_NAME:-book_db}
+      BOOK_DB_USER: ${BOOK_DB_USER:-book_user}
+      BOOK_DB_PASSWORD: ${BOOK_DB_PASSWORD:-book_pass_change_me}
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-library-management-super-secret-jwt-key-2026-min-32-chars}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-library-internal-service-token-change-me}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms48m -Xmx144m -XX:+UseSerialGC -Xss256k}
+    ports:
+      - "8082:8082"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 50s
+
+  borrow-service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_NAME: borrow-service
+    container_name: library-borrow
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      BORROW_PORT: 8083
+      DB_HOST: mysql
+      DB_PORT: 3306
+      BORROW_DB_NAME: ${BORROW_DB_NAME:-borrow_db}
+      BORROW_DB_USER: ${BORROW_DB_USER:-borrow_user}
+      BORROW_DB_PASSWORD: ${BORROW_DB_PASSWORD:-borrow_pass_change_me}
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-library-management-super-secret-jwt-key-2026-min-32-chars}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-library-internal-service-token-change-me}
+      LIBRARY_MAX_ACTIVE_LOANS: ${LIBRARY_MAX_ACTIVE_LOANS:-3}
+      LIBRARY_LOAN_PERIOD_DAYS: ${LIBRARY_LOAN_PERIOD_DAYS:-14}
+      LIBRARY_MAX_RENEWALS: ${LIBRARY_MAX_RENEWALS:-1}
+      LIBRARY_RESERVATION_HOLD_DAYS: ${LIBRARY_RESERVATION_HOLD_DAYS:-2}
+      LIBRARY_FINE_PER_DAY: ${LIBRARY_FINE_PER_DAY:-5.00}
+      LIBRARY_MAX_UNPAID_FINE: ${LIBRARY_MAX_UNPAID_FINE:-100.00}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms48m -Xmx144m -XX:+UseSerialGC -Xss256k}
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 50s
+
+  fine-service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_NAME: fine-service
+    container_name: library-fine
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      FINE_PORT: 8084
+      DB_HOST: mysql
+      DB_PORT: 3306
+      FINE_DB_NAME: ${FINE_DB_NAME:-fine_db}
+      FINE_DB_USER: ${FINE_DB_USER:-fine_user}
+      FINE_DB_PASSWORD: ${FINE_DB_PASSWORD:-fine_pass_change_me}
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-library-management-super-secret-jwt-key-2026-min-32-chars}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-library-internal-service-token-change-me}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms48m -Xmx144m -XX:+UseSerialGC -Xss256k}
+    ports:
+      - "8084:8084"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 50s
+
+  notification-service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_NAME: notification-service
+    container_name: library-notification
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      NOTIFICATION_PORT: 8085
+      DB_HOST: mysql
+      DB_PORT: 3306
+      NOTIFICATION_DB_NAME: ${NOTIFICATION_DB_NAME:-notification_db}
+      NOTIFICATION_DB_USER: ${NOTIFICATION_DB_USER:-notification_user}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-notification_pass_change_me}
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-library-management-super-secret-jwt-key-2026-min-32-chars}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-library-internal-service-token-change-me}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms48m -Xmx144m -XX:+UseSerialGC -Xss256k}
+    ports:
+      - "8085:8085"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8085/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 50s
+
+  api-gateway:
+    build:
+      context: ./backend
+      args:
+        SERVICE_NAME: api-gateway
+    container_name: library-gateway
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      book-service:
+        condition: service_healthy
+      borrow-service:
+        condition: service_healthy
+      fine-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+    environment:
+      GATEWAY_PORT: 8080
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-library-management-super-secret-jwt-key-2026-min-32-chars}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000,http://localhost}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms48m -Xmx144m -XX:+UseSerialGC -Xss256k}
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: library-frontend
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    ports:
+      - "80:80"
+
+  adminer:
+    image: adminer:latest
+    container_name: library-adminer
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql
+    ports:
+      - "8088:8080"
+
+volumes:
+  mysql_data:
